@@ -3,7 +3,7 @@
  * Plugin Name:       ReplyBash AI Chat
  * Plugin URI:        https://replybash.com/integrations/wordpress
  * Description:       Adds your ReplyBash AI agent to every page: it answers visitors from your website's content and captures leads.
- * Version:           1.1.0
+ * Version:           1.2.0
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            ReplyBash
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'REPLYBASH_VERSION', '1.1.0' );
+define( 'REPLYBASH_VERSION', '1.2.0' );
 define( 'REPLYBASH_FILE', __FILE__ );
 
 // The ReplyBash app this site talks to. Define it in wp-config.php to point at another one.

@@ -68,17 +68,36 @@ class ReplyBash_Frontend {
 
 	/** This request's path inside the site ("/pricing"), whatever folder WordPress is installed in. */
 	public static function current_path() {
-		$uri  = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '/';
-		$path = strtolower( (string) wp_parse_url( $uri, PHP_URL_PATH ) );
-		$base = strtolower( untrailingslashit( (string) wp_parse_url( home_url(), PHP_URL_PATH ) ) );
+		if ( ! get_option( 'permalink_structure' ) ) {
+			return self::plain_permalink_path();
+		}
+		// Not sanitize_text_field(): it takes out encoded letters, so /%C3%BCber-uns would become /ber-uns.
+		$uri  = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '/';
+		$path = ReplyBash_Options::plain( (string) wp_parse_url( $uri, PHP_URL_PATH ) );
+		$base = ReplyBash_Options::plain( untrailingslashit( (string) wp_parse_url( home_url(), PHP_URL_PATH ) ) );
 		if ( '' !== $base && 0 === strpos( $path, $base ) ) {
 			$path = substr( $path, strlen( $base ) );
 		}
 		return '/' . trim( $path, '/' );
 	}
 
+	/**
+	 * With plain permalinks every address is "/?page_id=12" or the like, so a page or post goes by the path
+	 * of its slug. '' for what isn't one (an archive, a search): only "/*" matches it.
+	 */
+	private static function plain_permalink_path() {
+		if ( is_front_page() ) {
+			return '/';
+		}
+		if ( is_home() ) {
+			return ReplyBash_Options::page_path( absint( get_option( 'page_for_posts' ) ) );
+		}
+		return is_singular() ? ReplyBash_Options::page_path( get_queried_object_id() ) : '';
+	}
+
 	/** "/blog/*" matches /blog and everything under it; "/*" matches every page; others match exactly. */
 	public static function path_matches( $path, $pattern ) {
+		$pattern = ReplyBash_Options::plain( $pattern );
 		if ( '/*' === $pattern ) {
 			return true;
 		}

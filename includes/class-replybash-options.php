@@ -79,18 +79,73 @@ class ReplyBash_Options {
 		);
 	}
 
-	/** "https://acme.com/Pricing/?x=1" → "/pricing", "blog/*" → "/blog/*". '' for blank lines. */
+	/**
+	 * "https://acme.com/Pricing/?x=1" → "/pricing", "blog/*" → "/blog/*", and with a plain link
+	 * "https://acme.com/?page_id=12" → that page's path. '' for blank lines and links to no page.
+	 */
 	public static function clean_path( $line ) {
 		$line = trim( (string) $line );
 		if ( '' === $line ) {
 			return '';
 		}
 		$star = '*' === substr( $line, -1 );
-		$path = wp_parse_url( $star ? substr( $line, 0, -1 ) : $line, PHP_URL_PATH );
-		$path = '/' . trim( strtolower( (string) $path ), '/' );
+		$url  = $star ? substr( $line, 0, -1 ) : $line;
+		// Kept as typed, encoded or not: ReplyBash_Frontend compares rules in their plain form.
+		$path = '/' . trim( self::lower( (string) wp_parse_url( $url, PHP_URL_PATH ) ), '/' );
+		$home = '/' . trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
+		$id   = in_array( self::plain( $path ), array( '/', self::plain( $home ) ), true ) ? self::linked_page( $url ) : 0;
+		if ( $id ) {
+			$path = self::page_path( $id );
+			if ( '' === $path ) {
+				return '';
+			}
+		}
 		if ( $star ) {
 			return '/' === $path ? '/*' : $path . '/*';
 		}
 		return $path;
+	}
+
+	/** The page a plain link names ("/?page_id=12", "/?p=12"), or 0. */
+	private static function linked_page( $url ) {
+		wp_parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $query );
+		foreach ( array( 'page_id', 'p' ) as $name ) {
+			if ( isset( $query[ $name ] ) && is_string( $query[ $name ] ) && absint( $query[ $name ] ) ) {
+				return absint( $query[ $name ] );
+			}
+		}
+		return 0;
+	}
+
+	/** A page's path from its slug and its parents' ("/about/team"), "/" for the front page, '' when it has none. */
+	public static function page_path( $id ) {
+		if ( 'page' === get_option( 'show_on_front' ) && absint( get_option( 'page_on_front' ) ) === $id ) {
+			return '/';
+		}
+		$uri = $id ? get_page_uri( $id ) : '';
+		return $uri ? '/' . self::plain( $uri ) : '';
+	}
+
+	/**
+	 * A path the way rules and addresses are compared: decoded ("/%C3%9Cber-uns" → "/über-uns"), lower
+	 * case, and letters with accents in one form. Broken encoding stays as it is.
+	 */
+	public static function plain( $path ) {
+		$decoded = rawurldecode( $path );
+		if ( 1 === preg_match( '//u', $decoded ) ) {
+			$path = $decoded;
+		}
+		$path = self::lower( $path );
+		if ( function_exists( 'normalizer_normalize' ) ) {
+			$composed = normalizer_normalize( $path );
+			if ( is_string( $composed ) ) {
+				$path = $composed;
+			}
+		}
+		return $path;
+	}
+
+	private static function lower( $text ) {
+		return function_exists( 'mb_strtolower' ) ? mb_strtolower( $text, 'UTF-8' ) : strtolower( $text );
 	}
 }

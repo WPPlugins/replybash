@@ -4,7 +4,7 @@ Tags: chatbot, ai chatbot, live chat, customer support, lead generation
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,13 @@ The script is deferred and loads in the footer; the chat window loads only when 
 
 == Changelog ==
 
+= 1.2.0 =
+* Page rules work for addresses in every alphabet, like /über-uns or /من-نحن, typed or pasted.
+* Page rules work with plain permalinks (/?page_id=12): use the page's slug, or paste its address.
+* With plain permalinks, the rule / now means the front page only. It used to match every page, and 1.1.0 saved a pasted /?page_id=12 as /, so check your list after updating. For every page, choose "Every page" or use /*.
+* "Connected" no longer comes back each time you save the settings.
+* On a network, deleting the plugin removes its settings from every site.
+
 = 1.1.0 =
 * Talks to replybash.com out of the box.
 * Settings point to Embed, the page's new name in ReplyBash.
@@ -82,6 +89,9 @@ The script is deferred and loads in the footer; the chat window loads only when 
 * First release: Connect or manual key, where the chat shows, identify logged-in users.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Page rules now match addresses with letters like ü, Arabic or Hindi, and work with plain permalinks. Rules that never matched before start to work. With plain permalinks, a rule / now means the front page only, not every page: check your list.
 
 = 1.1.0 =
 First release on WordPress.org.

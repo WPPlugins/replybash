@@ -82,8 +82,11 @@ class ReplyBash_Admin {
 		check_admin_referer( $nonce_action );
 	}
 
+	// The notice waits in a transient, not in the address: WordPress keeps the address when the settings
+	// are saved, and would show "Connected" again.
 	private static function back( $notice ) {
-		wp_safe_redirect( self::page_url( array( 'replybash_notice' => $notice ) ) );
+		set_transient( 'replybash_notice_' . get_current_user_id(), $notice, MINUTE_IN_SECONDS );
+		wp_safe_redirect( self::page_url() );
 		exit;
 	}
 
@@ -154,8 +157,12 @@ class ReplyBash_Admin {
 	}
 
 	private static function notice() {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only picks a message to show.
-		$code     = isset( $_GET['replybash_notice'] ) ? sanitize_key( $_GET['replybash_notice'] ) : '';
+		$transient = 'replybash_notice_' . get_current_user_id();
+		$code      = get_transient( $transient );
+		if ( ! is_string( $code ) ) {
+			return;
+		}
+		delete_transient( $transient );
 		$messages = array(
 			'connected'    => array( 'success', __( 'Connected. The chat now shows on your site.', 'replybash' ) ),
 			'key_saved'    => array( 'success', __( 'Key saved. If the chat doesn\'t show, add this site\'s domain under Embed › Allowed domains in ReplyBash.', 'replybash' ) ),
@@ -186,7 +193,7 @@ class ReplyBash_Admin {
 		?>
 		<div class="wrap replybash">
 			<h1 class="replybash-title">
-				<img class="replybash-mark" src="<?php echo esc_url( plugins_url( 'assets/mark.svg', REPLYBASH_FILE ) ); ?>" alt="" width="28" height="24">
+				<img class="replybash-mark" src="<?php echo esc_url( plugins_url( 'assets/mark.svg', REPLYBASH_FILE ) ); ?>" alt="" width="28" height="28">
 				<?php esc_html_e( 'ReplyBash', 'replybash' ); ?>
 			</h1>
 			<?php self::notice(); ?>
